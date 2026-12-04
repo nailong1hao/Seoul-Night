@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#263c50">
+<title>首尔之夜 · 矢量地图对局</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,2 29,9 29,23 16,30 3,23 3,9' fill='%23263c50' stroke='%23e7e5dc' stroke-width='2'/></svg>">
+</head>
+<body>
+<header id="topbar">
+  <a class="brand" href="./" aria-label="首尔之夜首页"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 36"><path d="M16 2 30 10v16L16 34 2 26V10Z M2 10l28 16M30 10 2 26M16 2v32"/></svg></span><span><span class="brand-main">首尔之夜</span><span class="brand-sub">1979.12.12　双人联机兵棋</span></span></a>
+  <div class="top-mid"><span id="phaseBanner">展开地图，等待入局</span></div>
+  <div class="top-right"><span id="connectionLabel">地图预览</span><span class="dot" id="connDot" aria-hidden="true"></span><button type="button" class="header-button" id="btnMute" aria-pressed="false" title="切换音效开关">🔊 音效</button><button type="button" class="header-button hidden" id="btnReset" title="清空当前对局，双方重新准备">新开一局</button><button type="button" class="header-button hidden" id="btnLobby">换阵营</button></div>
+</header>
+<main id="app">
+  <section id="boardWrap" aria-label="矢量地图与对局棋盘">
+    <div class="map-toolbar">
+      <div class="map-heading"><h1>首尔作战地图</h1><span id="hoverHex">矢量重绘</span></div>
+      <div class="map-toggles"><button type="button" class="tool-button" id="btnGrid" aria-pressed="false">格线</button><button type="button" class="tool-button" id="btnUnits" aria-pressed="true">棋子</button><button type="button" class="tool-button" id="btnPure" aria-pressed="false">仅地图</button><button type="button" class="tool-button" id="btnFullscreen">全屏</button></div>
+    </div>
+    <div id="mapViewport" tabindex="0" role="region" aria-label="地图，滚轮缩放，拖动平移；方向键平移，加减键缩放，0复位">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="首尔之夜矢量重绘地图" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="map-loading" id="mapLoading">正在绘制地图…</div>
+      <div class="map-zoom" role="group" aria-label="地图缩放"><button type="button" id="btnZoomOut" aria-label="缩小地图">−</button><output id="zoomLabel" aria-live="polite">100%</output><button type="button" id="btnZoomIn" aria-label="放大地图">＋</button><span></span><button type="button" id="btnFit" title="复位地图（快捷键 0）">复位</button></div>
+      <div id="telegraphBanner" class="telegraph-banner hidden" role="status" aria-live="polite"></div>
+    </div>
+    <div id="mapHud" class="map-hud hidden" role="region" aria-label="地图战术指挥条">
+      <div class="hud-left">
+        <span class="hud-chip" id="hudChip">—</span>
+        <span class="hud-text" id="hudText">准备中</span>
+      </div>
+      <div class="hud-actions" id="hudActions"></div>
+    </div>
+  </section>
+  <aside id="sidebar" aria-label="对局指挥与骰盘面板">
+    <section id="lobbyOverlay" class="lobby-card">
+      <div class="section-heading"><span class="status-line"></span><h2>今晚，由你指挥</h2></div>
+      <p class="lobby-tag">打开同一地址，各选阵营即刻开战。</p>
+      <div class="lobby-form">
+        <label for="nameInput">你的称呼</label><input id="nameInput" maxlength="12" placeholder="输入称呼，或使用默认名称" autocomplete="nickname">
+        <div class="side-pick seat-pick"><button type="button" class="btn gov" id="seatGov">政府军<span id="seatGovInfo">张泰玩 · 空位</span></button><button type="button" class="btn reb" id="seatReb">反叛军<span id="seatRebInfo">全斗焕 · 空位</span></button></div>
+        <button type="button" class="btn full-width spectate-btn" id="seatSpec">观战模式（仅查看，不占座位）</button>
+        <p id="lobbyError" class="form-error hidden" role="alert"></p>
+      </div>
+      <p class="lobby-note" id="lanHint"></p>
+      <div class="pair-box" id="pairBox">
+        <div class="pair-head"><h3>联机配对</h3><span id="pairWhere">本机对局</span></div>
+        <div id="pairHost">
+          <p class="pair-label">我的配对码（发给同学）</p>
+          <div class="pair-code-row"><code id="myCode">正在获取…</code><button class="btn mini" id="btnCopyCode">复制</button></div>
+          <p class="hint" id="myIps"></p>
+          <div class="pair-code-row hidden" id="relayRow"><code id="relayCode"></code><button class="btn mini" id="btnCopyRelay">复制</button></div>
+          <p class="hint" id="relayNote"></p>
+          <label for="peerCode" class="pair-label">输入同学配对码（同网）或 6 位房间码（跨网）</label>
+          <div class="lobby-join"><input id="peerCode" placeholder="例如 113.88.1.2-172.31.30.61 或 482913" autocomplete="off" spellcheck="false"><button class="btn" id="btnPair">配对</button></div>
+        </div>
+        <div id="pairGuest" class="hidden"><p class="hint" id="guestInfo"></p><button class="btn" id="btnBackHome">回到我自己的对局</button></div>
+        <p id="pairMsg" class="hint" role="status"></p>
+      </div>
+    </section>
+
+    <!-- 一体化核心板块：精简状态 + 4 步阶段 + 3D 投骰/迷你 CRT + 待定决策 + 竞价亮牌 + 阶段动作 -->
+    <section class="command-deck game-panel" id="commandDeck" aria-label="指挥与骰盘">
+      <div class="cmd-status">
+        <div class="cmd-row-top">
+          <div class="cmd-turn"><span>T<b id="turnNum">1</b>/6</span><div class="track" id="turnTrack" aria-label="回合进度"></div></div>
+          <div class="cmd-who"><span id="sideChip">—</span><span id="activeName" class="active-name">等待准备</span></div>
+        </div>
+        <div class="cmd-row-sub">
+          <div class="res-pills">
+            <span class="res-pill gov"><i></i>政 <b id="resGov">6</b></span>
+            <span class="res-pill reb"><i></i>叛 <b id="resReb">6</b></span>
+          </div>
+          <span id="playerNames" class="player-names"></span>
+        </div>
+        <div class="opt-badges hidden" id="optBadges" aria-label="已启用的可选规则"></div>
+      </div>
+
+      <div class="phase-steps" id="phaseSteps"><span data-phase="bid">竞价</span><span data-phase="activate">激活</span><span data-phase="reinforce">增援</span><span data-phase="action">行动</span></div>
+
+      <div class="cmd-stage" id="cmdStage">
+        <div id="dicePanel" class="dice-panel hidden" role="dialog" aria-live="polite" aria-label="投骰判定">
+          <div class="dice-head">
+            <div class="dice-head-left"><span class="dice-kind" id="diceKind">投骰</span><span class="dice-title" id="diceTitle">请投掷骰子</span></div>
+            <div class="dice-head-actions">
+              <button class="dice-mini-btn hidden" id="btnDiceNext">下一场</button>
+              <button class="dice-mini-btn hidden" id="btnDiceClose" aria-label="关闭骰子结果">×</button>
+            </div>
+          </div>
+          <div class="dice-body">
+            <div class="dice-stage" id="dice3dHost"></div>
+            <div class="dice-info">
+              <div class="dice-prev hidden" id="dicePrevLine"></div>
+              <div class="dice-reason" id="diceReason"></div>
+              <div class="dice-odds hidden" id="diceOdds"></div>
+              <div class="dice-detail hidden" id="diceDetail"></div>
+              <div class="dice-result-row hidden" id="diceResultRow"><span class="dice-num-pill" id="diceValue"></span><span class="dice-outcome" id="diceOutcome"></span></div>
+              <label class="dice-inspire-row hidden" id="diceInspireRow">
+                <input type="checkbox" id="chkInspire">
+                <span>战前激励（消耗 1 点资源，骰点 -1）</span>
+              </label>
+              <div class="dice-action-row hidden" id="diceActionRow">
+                <button class="btn primary" id="btnRollDice">投掷骰子</button>
+                <span class="dice-tip" id="diceTip">单击即投 · 长按蓄力</span>
+                <span class="dice-wait hidden" id="diceWait"></span>
+              </div>
+            </div>
+          </div>
+          <div class="dice-crt-host hidden" id="diceCrtHost"></div>
+        </div>
+
+        <div id="pendingBox" class="pending-box hidden" aria-live="polite"></div>
+        <div id="bidRevealCard" class="bid-reveal hidden" role="status" aria-live="polite"></div>
+
+        <div id="lobbyBox" class="hidden">
+          <p class="cmd-hint" id="lobbyHint">双方就绪开战，第 1 回合反叛军先手。</p>
+          <div class="side-pick" id="lobbySidePick"><button class="btn gov" id="pickGov">政府军<span>张泰玩</span></button><button class="btn reb" id="pickReb">反叛军<span>全斗焕</span></button></div>
+          <div class="opt-rules-box" id="lobbyOptionsBox">
+            <div class="opt-rules-head"><span>14.0 可选规则</span><span class="opt-rules-sub">变更会重置双方准备</span></div>
+            <label class="opt-rule-item"><input type="checkbox" id="optGovLowRes"><span>14.1 政府军资源不足（每回合 5 点）</span></label>
+            <label class="opt-rule-item"><input type="checkbox" id="optPreCombatInspire"><span>14.2 战前激励（有将领参战时攻方投骰前花 1 资源使骰点 -1）</span></label>
+          </div>
+          <button class="btn primary full-width" id="btnReady">准备开战</button>
+          <p class="hint" id="lobbyCode"></p>
+        </div>
+        <div id="bidBox" class="hidden"><p class="cmd-hint" id="bidStatus">暗扣 1–4 点争先手（差≥2无视控区）</p><div class="bid-btns" id="bidBtns"><button class="btn bid" data-n="1">1</button><button class="btn bid" data-n="2">2</button><button class="btn bid" data-n="3">3</button><button class="btn bid" data-n="4">4</button></div></div>
+        <div id="activateBox" class="hidden"><p id="activateInfo">已选 0 单位，花费 0 点</p><div class="btn-row"><button class="btn primary" id="btnConfirmActivate">确认激活</button><button class="btn" id="btnSkipActivate">跳过</button></div></div>
+        <div id="reinforceBox" class="hidden"><p class="cmd-hint" id="reinforceHint">增援阶段：正在结算增援登场与君子协定。</p></div>
+        <div id="actionBox" class="hidden">
+          <p class="cmd-hint" id="actionHint">点/拖棋子到青蓝格移动、红框敌格自动合攻。</p>
+          <div id="declaredList" class="declared-list hidden"></div>
+          <div class="btn-row">
+            <button class="btn warn hidden" id="btnBombard">金浦野炮</button>
+            <button class="btn primary hidden" id="btnCommitAttacks">开始结算进攻</button>
+            <button class="btn primary" id="btnEndAction">结束本回合行动</button>
+            <button class="btn danger" id="btnResign">认输</button>
+          </div>
+        </div>
+        <div id="waitBox" class="hidden"><p class="cmd-hint" id="waitHint">等待对方行动…</p></div>
+        <div id="overBox" class="hidden"></div>
+      </div>
+    </section>
+
+    <!-- 紧凑格位快报：未选中仅占单行，选中后展开 -->
+    <section class="panel sel-panel is-empty" id="selPanel">
+      <div class="sel-head"><h2>格位快报</h2><span id="selectedCoord">未选中</span></div>
+      <div id="selContent"><p class="hint sel-empty-hint">点击地图格位查看驻军与地形</p></div>
+    </section>
+
+    <!-- 底部标签页收纳区：战报&聊天 / 目标地点 / 增援与将领 -->
+    <section class="aux-tabs-panel" id="auxTabsPanel">
+      <div class="aux-tabs" role="tablist" aria-label="战局辅助信息">
+        <button type="button" class="aux-tab game-panel" role="tab" data-tab="log" aria-selected="true">战报与聊天</button>
+        <button type="button" class="aux-tab" role="tab" data-tab="obj" aria-selected="false">目标地点</button>
+        <button type="button" class="aux-tab game-panel" role="tab" data-tab="reinf" aria-selected="false">增援与将领</button>
+      </div>
+      <div class="aux-pane game-panel" id="logPanel" data-pane="log" role="tabpanel">
+        <div id="log" class="log" role="log" aria-label="对局战报"></div>
+        <div class="chat-row"><label for="chatInput" class="sr-only">对局消息</label><input id="chatInput" maxlength="100" placeholder="发送对局消息…"><button class="btn mini" id="btnChat">发送</button></div>
+      </div>
+      <div class="aux-pane hidden" id="objPanel" data-pane="obj" role="tabpanel">
+        <div id="objectiveList" class="objective-list"></div>
+      </div>
+      <div class="aux-pane hidden game-panel" id="reinfPanel" data-pane="reinf" role="tabpanel">
+        <div id="reinfList" class="reinf-list"></div>
+      </div>
+    </section>
+  </aside>
+</main>
+<div id="diceToast" class="hidden" role="status" aria-live="polite"></div>
+<script src="engine-data.js"></script>
+<script src="engine.js"></script>
+<script src="sfx.js"></script>
+<script src="dice-3d.js"></script>
+<script src="map-layout.js"></script>
+<script src="map-art.js"></script>
+<script src="map-view.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

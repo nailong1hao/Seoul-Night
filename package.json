@@ -1,0 +1,15 @@
+{
+  "name": "seoul-night-1979",
+  "private": true,
+  "version": "1.0.0",
+  "description": "首尔之夜 1979 双人联机兵棋（局域网，公网IP+内网IP配对）",
+  "scripts": {
+    "start": "node server.js 7788",
+    "test": "node engine-test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "postject": "^1.0.0-alpha.6",
+    "rcedit": "^4.0.1"
+  }
+}

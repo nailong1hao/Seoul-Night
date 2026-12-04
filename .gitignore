@@ -1,0 +1,14 @@
+# 依赖与构建产物
+node_modules/
+build/
+dist/
+
+# 运行时存档、日志与测试输出
+data/
+_test-output/
+*.log
+
+# 工具索引与系统缓存
+.codegraph/
+.DS_Store
+Thumbs.db
